@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Write, self};
 
 fn main() -> std::io::Result<()>{
     let width: u32 = 256;
@@ -14,6 +14,8 @@ fn main() -> std::io::Result<()>{
     writeln!(writer, "P3\n{} {}\n255", width, height)?;
 
     for y in 0..height {
+        print!("\rScanlines remaining: {} ", height - y - 1);
+        io::stdout().flush()?;
         for x in 0..width {
             let r = (x as f64) / ((width - 1) as f64);
             let g = (y as f64) / ((height - 1) as f64);
@@ -28,6 +30,6 @@ fn main() -> std::io::Result<()>{
     }
 
     writer.flush()?;
-    println!("Finished creating ppm file!");
+    println!("\nFinished creating ppm file!");
     Ok(())
 }
