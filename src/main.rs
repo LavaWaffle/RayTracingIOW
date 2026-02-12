@@ -1,3 +1,7 @@
+mod vec3;
+mod color;
+use crate::color::{Color, write_color};
+
 use std::fs::File;
 use std::io::{BufWriter, Write, self};
 
@@ -17,15 +21,13 @@ fn main() -> std::io::Result<()>{
         print!("\rScanlines remaining: {} ", height - y - 1);
         io::stdout().flush()?;
         for x in 0..width {
-            let r = (x as f64) / ((width - 1) as f64);
-            let g = (y as f64) / ((height - 1) as f64);
-            let b = (1.0 - r) * (1.0 - g);
+            let pixel_color = Color::new(
+                (x as f64) / ((width - 1) as f64),
+                (y as f64) / ((height - 1) as f64),
+                0.0
+            );
 
-            let r_int = (r * 255.999) as u8;
-            let g_int = (g * 255.999) as u8;
-            let b_int = (b * 255.999) as u8;
-
-            writeln!(writer, "{} {} {}", r_int, g_int, b_int)?;
+            write_color(&mut writer, pixel_color)?;
         }
     }
 
