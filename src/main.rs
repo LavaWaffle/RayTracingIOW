@@ -9,19 +9,27 @@ use crate::vec3::{Point3, Vec3};
 use std::fs::File;
 use std::io::{BufWriter, Write, self};
 
-fn hit_sphere(center: Point3, radius: f64, r: Ray) -> bool {
+fn hit_sphere(center: Point3, radius: f64, r: Ray) -> f64 {
     let oc = center - r.origin();
     let a = r.direction().dot(r.direction());
     let b = -2.0 * r.direction().dot(oc);
     let c = oc.dot(oc) - radius * radius;
     let discriminant = b * b - 4.0 * a * c;
 
-    discriminant > 0.0
+    if discriminant < 0.0 {
+        -1.0
+    } else {
+        (-b - discriminant.sqrt()) / (2.0 * a)
+    }
 }
 
 fn ray_color(r: Ray) -> Color {
-    if hit_sphere(Point3::new(0.0,0.0,-1.0), 0.5, r) {
-        return Color::new(1.0, 0.0, 0.0);
+    let c_origin = Point3::new(0.0, 0.0, -1.0);
+    let t = hit_sphere(c_origin, 0.5, r);
+    if t > 0.0 {
+        // Hit Circle
+        let n = (r.at(t)  - c_origin).unit_vector();
+        return 0.5 * Color::new(n.x+1.0, n.y+1.0, n.z+1.0);
     }
 
     let unit_direction = Vec3::unit_vector(&r.direction);
@@ -31,7 +39,7 @@ fn ray_color(r: Ray) -> Color {
         + t * Color::new(0.5, 0.7, 1.0)
 }
 
-fn main() -> std::io::Result<()>{
+fn main() -> io::Result<()>{
     // Image
     let aspect_ratio = 16.0 / 9.0;
     let image_width: u32 = 400;
@@ -62,7 +70,7 @@ fn main() -> std::io::Result<()>{
     writeln!(writer, "P3\n{} {}\n255", image_width, image_height)?;
 
     for y in 0..image_height {
-        print!("\rScanlines remaining: {} ", image_height - y - 1);
+        print!("\rScan lines remaining: {} ", image_height - y - 1);
         io::stdout().flush()?;
         for x in 0..image_width {
             let pixel_center = pixel00_loc + (x as f64 * pixel_delta_u) + (y as f64 * pixel_delta_v);
