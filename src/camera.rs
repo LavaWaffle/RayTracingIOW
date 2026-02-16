@@ -12,6 +12,7 @@ pub struct Camera {
     pub aspect_ratio: f64, // Image Width / Image Height
     pub image_width: u32,
     pub samples_per_pixel: u32, // Count of random samples per pixel
+    pub max_depth: u32, // Max ray bounces
 
     image_height: u32,
     pixel_samples_scale: f64, // Color scale factor for a sum of pixel samples
@@ -39,7 +40,7 @@ impl Camera {
                 let mut pixel_color = Color::new(0.0, 0.0, 0.0);
                 for _ in 0..self.samples_per_pixel {
                     let r = self.get_ray(x as f64, y as f64);
-                    pixel_color += Self::ray_color(&r, &world);
+                    pixel_color += Self::ray_color(&r, self.max_depth, &world);
                 }
 
                 write_color(&mut writer, pixel_color * self.pixel_samples_scale)?;
@@ -108,10 +109,16 @@ impl Camera {
         Vec3::new(random_f64() - 0.5, random_f64() - 0.5, 0.0)
     }
 
-    fn ray_color(r: &Ray, world: &HittableList) -> Color  {
+    fn ray_color(r: &Ray, depth: u32, world: &HittableList) -> Color  {
+        // Depth override
+        if depth <= 0 {
+            return Color::new(0.0, 0.0, 0.0);
+        }
+
         // Check for intersection with all objects
-        if let Some(rec) = world.hit(r, Interval::new(0.0, INFINITY)) {
-            return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
+        if let Some(rec) = world.hit(r, Interval::new(0.001, INFINITY)) {
+            let direction = Vec3::random_on_hemisphere(rec.normal);
+            return 0.5 * Self::ray_color(&Ray::new(rec.p, direction), depth-1, world);
         }
 
         // No intersection, draw background
@@ -129,6 +136,7 @@ impl Default for Camera {
             aspect_ratio: 1.0,
             image_width: 1,
             image_height: 1,
+            max_depth: 1,
             pixel_samples_scale: 1.0,
             samples_per_pixel: 2,
             center: Point3::new(0.0, 0.0, 0.0),
