@@ -4,15 +4,17 @@ use crate::color::{write_color, Color};
 use crate::hittable_list::HittableList;
 use crate::interval::Interval;
 use crate::ray::Ray;
-use crate::utils::INFINITY;
+use crate::utils::{random_f64, INFINITY};
 use crate::vec3::{Point3, Vec3};
 
 
 pub struct Camera {
     pub aspect_ratio: f64, // Image Width / Image Height
     pub image_width: u32,
+    pub samples_per_pixel: u32, // Count of random samples per pixel
 
     image_height: u32,
+    pixel_samples_scale: f64, // Color scale factor for a sum of pixel samples
     center: Point3,
     pixel00_loc: Point3,
     pixel_delta_u: Vec3,
@@ -34,13 +36,13 @@ impl Camera {
             print!("\rScan lines remaining: {} ", self.image_height - y - 1);
             io::stdout().flush()?;
             for x in 0..self.image_width {
-                let pixel_center = self.pixel00_loc +
-                    (x as f64 * self.pixel_delta_u) + (y as f64 * self.pixel_delta_v);
-                let ray_direction = pixel_center - self.center;
-                let r = Ray::new(self.center, ray_direction);
+                let mut pixel_color = Color::new(0.0, 0.0, 0.0);
+                for _ in 0..self.samples_per_pixel {
+                    let r = self.get_ray(x as f64, y as f64);
+                    pixel_color += Self::ray_color(&r, &world);
+                }
 
-                let pixel_color = Self::ray_color(&r, &world);
-                write_color(&mut writer, pixel_color)?;
+                write_color(&mut writer, pixel_color * self.pixel_samples_scale)?;
             }
         }
 
@@ -55,6 +57,10 @@ impl Camera {
         let aspect_ratio = self.aspect_ratio;
         let image_width = self.image_width;
         let image_height: u32 = ((image_width as f64 / aspect_ratio) as u32).max(1);
+
+        // Sampling
+        let samples_per_pixel = self.samples_per_pixel;
+        let pixel_samples_scale = 1.0 / self.samples_per_pixel as f64;
 
         // Camera
         let center = Point3::new(0.0, 0.0, 0.0);
@@ -77,11 +83,31 @@ impl Camera {
         self.aspect_ratio = aspect_ratio;
         self.image_width = image_width;
         self.image_height = image_height;
+        self.samples_per_pixel = samples_per_pixel;
+        self.pixel_samples_scale = pixel_samples_scale;
         self.center = center;
         self.pixel00_loc = pixel00_loc;
         self.pixel_delta_u = pixel_delta_u;
         self.pixel_delta_v = pixel_delta_v;
     }
+
+    fn get_ray(&self, u: f64, v: f64) -> Ray {
+        let offset = Self::sample_square();
+        let pixel_sample = self.pixel00_loc
+                    + ((u + offset.x) * self.pixel_delta_u)
+                    + ((v + offset.y) * self.pixel_delta_v);
+
+        let ray_origin = self.center;
+        let ray_direction = pixel_sample - ray_origin;
+
+        Ray::new(ray_origin, ray_direction)
+    }
+
+    fn sample_square() -> Vec3 {
+        // [-.5, -.5] to [+.5, +.5]
+        Vec3::new(random_f64() - 0.5, random_f64() - 0.5, 0.0)
+    }
+
     fn ray_color(r: &Ray, world: &HittableList) -> Color  {
         // Check for intersection with all objects
         if let Some(rec) = world.hit(r, Interval::new(0.0, INFINITY)) {
@@ -103,6 +129,8 @@ impl Default for Camera {
             aspect_ratio: 1.0,
             image_width: 1,
             image_height: 1,
+            pixel_samples_scale: 1.0,
+            samples_per_pixel: 2,
             center: Point3::new(0.0, 0.0, 0.0),
             pixel00_loc: Point3::new(0.0, 0.0, 0.0),
             pixel_delta_u: Vec3::new(0.0, 0.0, 0.0),
