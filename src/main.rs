@@ -6,19 +6,15 @@ mod sphere;
 mod hittable_list;
 mod interval;
 mod camera;
+mod utils;
 
-use crate::color::{Color, write_color};
 use crate::ray::Ray;
-use crate::vec3::{Point3, Vec3};
-
-use std::fs::File;
-use std::io::{BufWriter, Write, self};
+use crate::vec3::Point3;
 use crate::camera::Camera;
 use crate::hittable_list::HittableList;
-use crate::interval::Interval;
 use crate::sphere::Sphere;
 
-fn main() -> io::Result<()>{
+fn main() -> std::io::Result<()>{
     // World
     let mut world: HittableList = HittableList::new_empty();
     world.add(Box::new(Sphere::new(
