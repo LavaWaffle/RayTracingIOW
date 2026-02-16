@@ -4,6 +4,7 @@ mod ray;
 mod hittable;
 mod sphere;
 mod hittable_list;
+mod interval;
 
 use crate::color::{Color, write_color};
 use crate::ray::Ray;
@@ -12,10 +13,11 @@ use crate::vec3::{Point3, Vec3};
 use std::fs::File;
 use std::io::{BufWriter, Write, self};
 use crate::hittable_list::HittableList;
+use crate::interval::Interval;
 use crate::sphere::Sphere;
 
 fn ray_color(r: &Ray, world: &HittableList) -> Color {
-    if let Some(rec) = world.hit(r, 0.0, f64::INFINITY) {
+    if let Some(rec) = world.hit(r, Interval::new(0.0, f64::INFINITY)) {
         return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
     }
 

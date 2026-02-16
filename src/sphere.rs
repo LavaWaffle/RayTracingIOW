@@ -1,6 +1,7 @@
 use crate::vec3::{Point3, Vec3};
 use crate::ray::Ray;
 use crate::hittable::{Hittable, HitRecord};
+use crate::interval::Interval;
 
 pub struct Sphere {
     center: Point3,
@@ -18,7 +19,7 @@ impl Sphere {
 }
 
 impl Hittable for Sphere {
-    fn hit(&self, r: &Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
+    fn hit(&self, r: &Ray, ray_t: Interval) -> Option<HitRecord> {
         let oc  = self.center - r.origin;
         let a = r.direction.length_squared();
         let half_b = Vec3::dot(&oc, r.direction);
@@ -32,9 +33,9 @@ impl Hittable for Sphere {
 
         let sqrt_d = discriminant.sqrt();
         let mut root = (half_b - sqrt_d) / a;
-        if root <= t_min || t_max <= root {
+        if !ray_t.surrounds(root) {
             root = (half_b + sqrt_d) / a;
-            if root <= t_min || t_max <= root {
+            if !ray_t.surrounds(root) {
                 return None;
             }
         }
