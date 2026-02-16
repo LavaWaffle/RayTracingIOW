@@ -1,6 +1,9 @@
 mod vec3;
 mod color;
 mod ray;
+mod hittable;
+mod sphere;
+mod hittable_list;
 
 use crate::color::{Color, write_color};
 use crate::ray::Ray;
@@ -8,28 +11,12 @@ use crate::vec3::{Point3, Vec3};
 
 use std::fs::File;
 use std::io::{BufWriter, Write, self};
+use crate::hittable_list::HittableList;
+use crate::sphere::Sphere;
 
-fn hit_sphere(center: Point3, radius: f64, r: Ray) -> f64 {
-    let oc = center - r.origin();
-    let a = r.direction().length_squared();
-    let half_b = oc.dot(r.direction());
-    let c = oc.length_squared() - radius * radius;
-    let discriminant = half_b  * half_b - a * c;
-
-    if discriminant < 0.0 {
-        -1.0
-    } else {
-        (half_b - discriminant.sqrt()) / a
-    }
-}
-
-fn ray_color(r: Ray) -> Color {
-    let c_origin = Point3::new(0.0, 0.0, -1.0);
-    let t = hit_sphere(c_origin, 0.5, r);
-    if t > 0.0 {
-        // Hit Circle
-        let n = (r.at(t)  - c_origin).unit_vector();
-        return 0.5 * Color::new(n.x+1.0, n.y+1.0, n.z+1.0);
+fn ray_color(r: &Ray, world: &HittableList) -> Color {
+    if let Some(rec) = world.hit(r, 0.0, f64::INFINITY) {
+        return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
     }
 
     let unit_direction = Vec3::unit_vector(&r.direction);
@@ -44,6 +31,15 @@ fn main() -> io::Result<()>{
     let aspect_ratio = 16.0 / 9.0;
     let image_width: u32 = 400;
     let image_height: u32 = ((image_width as f64 / aspect_ratio) as u32).max(1);
+
+    // World
+    let mut world: HittableList = HittableList::new_empty();
+    world.add(Box::new(Sphere::new(
+        Point3::new(0.0, 0.0, -1.0), 0.5
+    )));
+    world.add(Box::new(Sphere::new(
+        Point3::new(0.0, -100.5, -1.0), 100.0
+    )));
 
     // Camera
     let focal_length = 1.0;
@@ -77,7 +73,7 @@ fn main() -> io::Result<()>{
             let ray_direction = pixel_center - camera_center;
             let r = Ray::new(camera_center, ray_direction);
 
-            let pixel_color = ray_color(r);
+            let pixel_color = ray_color(&r, &world);
             write_color(&mut writer, pixel_color)?;
         }
     }
