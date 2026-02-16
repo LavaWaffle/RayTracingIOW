@@ -1,4 +1,5 @@
 use std::cmp::max;
+use crate::utils::{INFINITY, NEG_INFINITY};
 
 pub struct Interval {
     pub min: f64,
@@ -25,13 +26,13 @@ impl Interval {
     }
 
     pub const EMPTY: Self = Interval {
-        min: f64::INFINITY,
-        max: f64::NEG_INFINITY
+        min: INFINITY,
+        max: NEG_INFINITY
     };
 
     pub const UNIVERSE: Self = Interval {
-        min: f64::NEG_INFINITY,
-        max: f64::INFINITY,
+        min: NEG_INFINITY,
+        max: INFINITY,
     };
 }
 

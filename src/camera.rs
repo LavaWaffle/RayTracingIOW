@@ -4,6 +4,7 @@ use crate::color::{write_color, Color};
 use crate::hittable_list::HittableList;
 use crate::interval::Interval;
 use crate::ray::Ray;
+use crate::utils::INFINITY;
 use crate::vec3::{Point3, Vec3};
 
 
@@ -83,7 +84,7 @@ impl Camera {
     }
     fn ray_color(r: &Ray, world: &HittableList) -> Color  {
         // Check for intersection with all objects
-        if let Some(rec) = world.hit(r, Interval::new(0.0, f64::INFINITY)) {
+        if let Some(rec) = world.hit(r, Interval::new(0.0, INFINITY)) {
             return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
         }
 
